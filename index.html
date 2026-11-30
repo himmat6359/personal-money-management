@@ -823,6 +823,7 @@ New to MyMoney?
 <nav class="nav">
 <button class="active" data-view="dashboard"><span class="ico">▦</span> Overview</button>
 <button data-view="transactions"><span class="ico">↕</span> Transactions</button>
+<button data-view="history"><span class="ico">◷</span> History</button>
 <button data-view="budgets"><span class="ico">◎</span> Budgets</button>
 <button data-view="reports"><span class="ico">▥</span> Reports</button>
 <button data-view="loans"><span class="ico">⇄</span> Lending</button>
@@ -1005,6 +1006,22 @@ Private data is protected by your account.
 </div>
 </div>
 
+</section>
+
+<!-- COMPLETE TRANSACTION HISTORY -->
+<section class="view" id="history">
+  <div class="card tablecard">
+    <div class="tablehead">
+      <div><div class="section-title">All transaction history</div><div class="section-sub">Every income and expense, newest first. You can edit or delete any record.</div></div>
+      <span class="pill" id="historyCount">0 records</span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Transaction</th><th>Payment</th><th>Type</th><th>Date</th><th>Time</th><th style="text-align:right">Amount</th><th>Actions</th></tr></thead>
+        <tbody id="historyRows"></tbody>
+      </table>
+    </div>
+  </div>
 </section>
 
 <!-- BUDGETS -->
@@ -1580,6 +1597,10 @@ function render() {
 
     $('allRows').innerHTML = rows(filtered, true);
 
+    const history = tx.slice().sort((a, b) => (getDate(b) + ' ' + (b.transaction_time || '00:00:00')).localeCompare(getDate(a) + ' ' + (a.transaction_time || '00:00:00')));
+    $('historyRows').innerHTML = rows(history, true);
+    $('historyCount').textContent = history.length + (history.length === 1 ? ' record' : ' records');
+
     drawChart();
 
     const reportCats = {};
@@ -1942,6 +1963,7 @@ function go(v) {
     $('pageTitle').textContent = ({
         dashboard: 'Overview',
         transactions: 'Transactions',
+        history: 'History',
         budgets: 'Budgets',
         reports: 'Reports',
         loans: 'Lending / Borrowing',
@@ -2280,6 +2302,13 @@ $('txForm').onsubmit = async e => {
 };
 
 /* DELETE BUTTON EVENT */
+
+$('historyRows').addEventListener('click', e => {
+    const editBtn = e.target.closest('[data-edit-id]');
+    if (editBtn) return editTx(editBtn.dataset.editId);
+    const deleteBtn = e.target.closest('[data-delete-id]');
+    if (deleteBtn) removeTx(deleteBtn.dataset.deleteId);
+});
 
 $('allRows').addEventListener('click', e => {
     const editBtn = e.target.closest('[data-edit-id]');
