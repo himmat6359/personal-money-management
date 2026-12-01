@@ -851,7 +851,7 @@ Private data is protected by your account.
 
 <div class="actions">
 
-<input class="month" type="month" id="monthFilter">
+<input type="hidden" id="monthFilter">
 
 <button class="primary" id="addBtn">＋ Add transaction</button>
 
@@ -877,19 +877,19 @@ Private data is protected by your account.
 <div class="card">
 <div class="metric-head">Income <span class="metric-icon">↗</span></div>
 <div class="metric positive" id="income">₹0</div>
-<div class="hint">Selected month</div>
+<div class="hint">All-time income</div>
 </div>
 
 <div class="card">
 <div class="metric-head">Expenses <span class="metric-icon" style="background:#fff1f1;color:#e15b64">↘</span></div>
 <div class="metric negative" id="expense">₹0</div>
-<div class="hint">Selected month</div>
+<div class="hint">All-time expenses</div>
 </div>
 
 <div class="card">
 <div class="metric-head">Savings rate <span class="metric-icon" style="background:#eff2ff;color:#4d74df">％</span></div>
 <div class="metric" id="savingRate">0%</div>
-<div class="hint">Of this month's income</div>
+<div class="hint">Of total income</div>
 </div>
 
 </div>
@@ -1435,8 +1435,8 @@ function getDate(t) {
 }
 
 function monthTx() {
-    const m = $('monthFilter').value;
-    return tx.filter(t => getDate(t).startsWith(m));
+    // Overall dashboard and reports include every transaction, regardless of date.
+    return tx;
 }
 
 function getMonthlyBudgetTotal(month) {
@@ -1514,7 +1514,8 @@ async function loadData() {
 
 function render() {
 
-    const list = monthTx();
+    const list = tx;
+    const currentMonthList = tx.filter(t => getDate(t).startsWith(monthStr(today)));
 
     const s = sums(list);
 
@@ -1539,16 +1540,17 @@ function render() {
     $('budgetInput').value = budgetsByMonth[$('monthFilter').value + '|' + $('budgetType').value]?.amount || '';
     renderBudgetList();
 
+    const currentMonthExpenses = sums(currentMonthList).expense;
     $('budgetNumbers').textContent =
-        money(s.expense) + ' / ' + money(budget);
+        money(currentMonthExpenses) + ' / ' + money(budget);
 
     $('budgetFill').style.width =
-        (budget ? Math.min(100, s.expense / budget * 100) : 0) + '%';
+        (budget ? Math.min(100, currentMonthExpenses / budget * 100) : 0) + '%';
 
     $('budgetHint').textContent = budget
-        ? (s.expense > budget
-            ? 'You are over budget by ' + money(s.expense - budget)
-            : money(budget - s.expense) + ' remaining this month')
+        ? (currentMonthExpenses > budget
+            ? 'You are over budget by ' + money(currentMonthExpenses - budget)
+            : money(budget - currentMonthExpenses) + ' remaining this month')
         : 'Set a monthly budget in Budgets.';
 
     const cats = {};
@@ -1612,7 +1614,7 @@ function render() {
     renderNewSections();
 
     $('reportSummary').innerHTML = `
-        <b>${safe($('monthFilter').value)} Monthly Summary</b>
+        <b>Overall Summary (All Transactions)</b>
         <div class="cards" style="margin-top:14px">
             <div class="card"><div class="hint">Total income</div><div class="metric positive">${money(s.income)}</div></div>
             <div class="card"><div class="hint">Total expenses</div><div class="metric negative">${money(s.expense)}</div></div>
@@ -1620,7 +1622,7 @@ function render() {
             <div class="card"><div class="hint">Transactions</div><div class="metric">${list.length}</div></div>
         </div>
         <div class="section-title" style="margin-top:18px">Category-wise expenses</div>
-        ${Object.entries(reportCats).sort((a,b) => b[1]-a[1]).map(([name,value]) => `<p class="section-sub">${safe(name)}: <b>${money(value)}</b></p>`).join('') || '<p class="section-sub">No expenses for this month.</p>'}
+        ${Object.entries(reportCats).sort((a,b) => b[1]-a[1]).map(([name,value]) => `<p class="section-sub">${safe(name)}: <b>${money(value)}</b></p>`).join('') || '<p class="section-sub">No expenses recorded yet.</p>'}
     `;
 
 }
@@ -1890,9 +1892,7 @@ function rows(list, actions) {
 
 function drawChart() {
 
-    const now = new Date(
-        $('monthFilter').value + '-01T12:00:00'
-    );
+    const now = new Date();
 
     const months = [];
 
@@ -2474,8 +2474,7 @@ $('pdfBtn').onclick = () => {
         return;
     }
 
-    const selectedMonth = $('monthFilter').value;
-    const list = monthTx().slice().sort((a, b) =>
+    const list = tx.slice().sort((a, b) =>
         (getDate(a) + ' ' + (a.transaction_time || '00:00:00'))
             .localeCompare(getDate(b) + ' ' + (b.transaction_time || '00:00:00'))
     );
@@ -2489,9 +2488,9 @@ $('pdfBtn').onclick = () => {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     doc.setFontSize(20);
-    doc.text('MyMoney - Monthly Summary', 14, 18);
+    doc.text('MyMoney - Overall Summary', 14, 18);
     doc.setFontSize(11);
-    doc.text('Month: ' + selectedMonth, 14, 27);
+    doc.text('Period: All transactions', 14, 27);
     doc.text('Generated: ' + new Date().toLocaleString('en-IN'), 14, 34);
 
     doc.autoTable({
@@ -2536,7 +2535,7 @@ $('pdfBtn').onclick = () => {
         theme: 'grid'
     });
 
-    doc.save('MyMoney-Monthly-Summary-' + selectedMonth + '.pdf');
+    doc.save('MyMoney-Overall-Summary.pdf');
 };
 
 /* ==========================================
