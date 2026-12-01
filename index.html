@@ -1017,7 +1017,7 @@ Private data is protected by your account.
     </div>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Transaction</th><th>Payment</th><th>Type</th><th>Date</th><th>Time</th><th style="text-align:right">Amount</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Transaction</th><th>Payment</th><th>Type</th><th>Date</th><th>Time</th><th style="text-align:right">Amount</th></tr></thead>
         <tbody id="historyRows"></tbody>
       </table>
     </div>
@@ -1602,7 +1602,7 @@ function render() {
     $('allRows').innerHTML = rows(filtered, true);
 
     const history = tx.slice().sort((a, b) => (getDate(b) + ' ' + (b.transaction_time || '00:00:00')).localeCompare(getDate(a) + ' ' + (a.transaction_time || '00:00:00')));
-    $('historyRows').innerHTML = rows(history, true);
+    $('historyRows').innerHTML = rows(history, true, false);
     $('historyCount').textContent = history.length + (history.length === 1 ? ' record' : ' records');
 
     drawChart();
@@ -1839,13 +1839,13 @@ document.addEventListener('click', async e => {
    TRANSACTION TABLE
 ========================================== */
 
-function rows(list, actions) {
+function rows(list, actions, showActions = actions) {
 
     if (!list.length) {
 
         return `
             <tr>
-                <td colspan="${actions ? 7 : 5}" class="empty">
+                <td colspan="${actions ? (showActions ? 7 : 6) : 5}" class="empty">
                     No transactions found. Add your first transaction to get started.
                 </td>
             </tr>
@@ -1871,7 +1871,7 @@ function rows(list, actions) {
                 ${t.type === 'income' ? '+' : '−'}${money(t.amount)}
             </td>
 
-            ${actions ? `
+            ${showActions ? `
                 <td>
                     <span class="row-actions">
                     <button class="edit" data-edit-id="${safe(t.id)}" type="button">Edit</button>
