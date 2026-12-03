@@ -769,6 +769,25 @@ justify-content:space-between
 .grid2{grid-template-columns:1.1fr 1fr}
 .chartbox{height:155px;margin-top:12px;padding-bottom:22px}
 @media(max-width:760px){.payment-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.payment-cards .card{padding:11px 9px}.payment-cards .metric{font-size:clamp(14px,4vw,19px)}.chartbox{height:145px}}
+
+/* Improved header visibility */
+.top{
+  background:#152b2b;
+  color:#fff;
+  padding:18px 20px;
+  border-radius:14px;
+}
+.top .eyebrow{color:#b8cbc5}
+.top h1{color:#fff}
+.top .useremail{color:#e0ece8}
+.top .month{
+  background:#fff;
+  color:#263b38;
+}
+@media(max-width:760px){
+  .top{padding:16px 14px;border-radius:12px}
+}
+
 </style>
 </head>
 
